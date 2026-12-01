@@ -64,7 +64,6 @@ public:
                 double zoomFactor = (wheel->delta > 0) ? 0.8 : 1.25;
                 m_scale *= zoomFactor;
 
-                // Сдвигаем центр так, чтобы точка под курсором осталась на месте
                 m_centerX = mouseReBefore - (wheel->position.x - m_size.x / 2.0) * m_scale;
                 m_centerY = mouseImBefore - (wheel->position.y - m_size.y / 2.0) * m_scale;
 

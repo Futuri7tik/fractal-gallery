@@ -37,7 +37,6 @@ public:
         float startX = (m_size.x - side) / 2.f;
         float startY = (m_size.y - side) / 2.f;
 
-        // Рисуем сплошной базовый квадрат, поверх которого будем "вырезать" центральные
         addQuad(startX, startY, side, sf::Color(40, 180, 220));
         subdivide(startX, startY, side, m_depth);
 
@@ -55,10 +54,8 @@ private:
 
         float subSize = size / 3.f;
 
-        // Вырезаем центральный квадрат (красим в цвет фона)
         addQuad(x + subSize, y + subSize, subSize, sf::Color(15, 15, 22));
 
-        // Рекурсивно обходим 8 окружающих квадратов
         for (int row = 0; row < 3; ++row) {
             for (int col = 0; col < 3; ++col) {
                 if (row == 1 && col == 1) continue;
