@@ -9,9 +9,9 @@ public:
     }
 
     void reset() override {
-        m_centerX = -0.5;
-        m_centerY = 0.0;
-        m_scale = 3.0 / m_size.x;
+        m_camera.centerX = -0.5;
+        m_camera.centerY = 0.0;
+        m_camera.scale = 3.0 / m_size.x;
         m_maxIter = 150;
         m_needsUpdate = true;
     }
@@ -37,10 +37,10 @@ protected:
             return sf::Color::Black;
         }
 
+        // Сглаживание итераций
         double log_zn = std::log(z_re * z_re + z_im * z_im) / 2.0;
         double nu = std::log(log_zn / std::log(2.0)) / std::log(2.0);
         double smoothIter = iter + 1.0 - nu;
-
         double t = std::fmod(smoothIter * 0.02, 1.0);
         if (t < 0.0) t += 1.0;
 
