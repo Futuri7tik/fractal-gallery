@@ -1,6 +1,7 @@
 #include "Mandelbrot.hpp"
 #include "Newton.hpp"
 #include "SierpinskiCarpet.hpp"
+#include "Julia.hpp"
 #include <SFML/Graphics.hpp>
 #include <memory>
 #include <vector>
@@ -14,6 +15,7 @@ int main() {
     fractals.push_back(std::make_unique<Mandelbrot>(windowSize));
     fractals.push_back(std::make_unique<Newton>(windowSize));
     fractals.push_back(std::make_unique<SierpinskiCarpet>(windowSize));
+    fractals.push_back(std::make_unique<Julia>(windowSize));
 
     std::size_t activeIdx = 0;
 
@@ -26,6 +28,7 @@ int main() {
                 if (key->code == sf::Keyboard::Key::Num1) activeIdx = 0;
                 else if (key->code == sf::Keyboard::Key::Num2) activeIdx = 1;
                 else if (key->code == sf::Keyboard::Key::Num3) activeIdx = 2;
+                else if (key->code == sf::Keyboard::Key::Num4) activeIdx = 3;
                 else if (key->code == sf::Keyboard::Key::R) fractals[activeIdx]->reset();
             }
             fractals[activeIdx]->handleEvent(*event);
@@ -34,7 +37,7 @@ int main() {
         fractals[activeIdx]->generate();
 
         window.setTitle(fractals[activeIdx]->getName() +
-                       " | [1-3] Switch | [R] Reset | [Up/Down] Detail | [Wheel] Zoom");
+                       " | [1-4] Switch | [R] Reset | [Up/Down] Detail | [Wheel] Zoom");
         window.clear(sf::Color(15, 15, 22));
         window.draw(*fractals[activeIdx]);
         window.display();
