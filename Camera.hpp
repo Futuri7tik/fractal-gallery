@@ -3,8 +3,9 @@
 
 class Camera {
 public:
-    void handleEvent(const sf::Event& event, sf::Vector2u windowSize) {
-        // Зум колесиком мыши
+    bool handleEvent(const sf::Event& event, sf::Vector2u windowSize) {
+        bool changed = false;
+
         if (const auto* wheel = event.getIf<sf::Event::MouseWheelScrolled>()) {
             if (wheel->wheel == sf::Mouse::Wheel::Vertical) {
                 double mouseReBefore = centerX + (wheel->position.x - windowSize.x / 2.0) * scale;
@@ -13,30 +14,30 @@ public:
                 scale *= zoomFactor;
                 centerX = mouseReBefore - (wheel->position.x - windowSize.x / 2.0) * scale;
                 centerY = mouseImBefore - (wheel->position.y - windowSize.y / 2.0) * scale;
+                changed = true;
             }
         }
-        // Начало перетаскивания (ЛКМ)
         else if (const auto* btn = event.getIf<sf::Event::MouseButtonPressed>()) {
             if (btn->button == sf::Mouse::Button::Left) {
                 isDragging = true;
                 lastMousePos = btn->position;
             }
         }
-        // Окончание перетаскивания
         else if (const auto* btn = event.getIf<sf::Event::MouseButtonReleased>()) {
             if (btn->button == sf::Mouse::Button::Left) {
                 isDragging = false;
             }
         }
-        // Сдвиг камеры при движении мыши
         else if (const auto* move = event.getIf<sf::Event::MouseMoved>()) {
             if (isDragging) {
                 sf::Vector2i delta = move->position - lastMousePos;
                 centerX -= delta.x * scale;
                 centerY -= delta.y * scale;
                 lastMousePos = move->position;
+                changed = true;
             }
         }
+        return changed;
     }
 
     void reset() {

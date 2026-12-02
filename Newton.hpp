@@ -33,8 +33,8 @@ protected:
 
         static constexpr double roots[3][2] = {
             {1.0, 0.0},
-            {-0.5, -0.8660254037844386},  // -sqrt(3)/2
-            {-0.5,  0.8660254037844386}   //  sqrt(3)/2
+            {-0.5, -0.8660254037844386},
+            {-0.5,  0.8660254037844386}
         };
 
         constexpr double eps = 1e-6;
@@ -58,7 +58,6 @@ protected:
             for (int r = 0; r < 3; ++r) {
                 double diff_re = next_re - roots[r][0];
                 double diff_im = next_im - roots[r][1];
-
                 if (diff_re * diff_re + diff_im * diff_im < eps * eps) {
                     root_num = r;
                     return colorize(iterations, root_num);
@@ -83,12 +82,11 @@ private:
         auto g_base = static_cast<unsigned char>(m_baseColor.g * rootFactor);
         auto b_base = static_cast<unsigned char>(m_baseColor.b);
 
-        // Интерполяция к градиентному цвету
         auto r = static_cast<unsigned char>(r_base + (m_gradientColor.r - r_base) * t);
         auto g = static_cast<unsigned char>(g_base + (m_gradientColor.g - g_base) * t);
         auto b = static_cast<unsigned char>(b_base + (m_gradientColor.b - b_base) * t);
 
-        return {r, g, b};
+        return sf::Color(r, g, b);
     }
 
     sf::Color m_baseColor{0, 0, 200};

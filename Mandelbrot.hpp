@@ -33,11 +33,8 @@ protected:
             ++iter;
         }
 
-        if (iter == m_maxIter) {
-            return sf::Color::Black;
-        }
+        if (iter == m_maxIter) return sf::Color::Black;
 
-        // Сглаживание итераций
         double log_zn = std::log(z_re * z_re + z_im * z_im) / 2.0;
         double nu = std::log(log_zn / std::log(2.0)) / std::log(2.0);
         double smoothIter = iter + 1.0 - nu;
@@ -47,7 +44,6 @@ protected:
         auto r = static_cast<std::uint8_t>(9 * (1 - t) * t * t * t * 255);
         auto g = static_cast<std::uint8_t>(15 * (1 - t) * (1 - t) * t * t * 255);
         auto b = static_cast<std::uint8_t>(8.5 * (1 - t) * (1 - t) * (1 - t) * t * 255);
-
         return sf::Color(r, g, b);
     }
 };

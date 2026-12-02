@@ -9,9 +9,11 @@ public:
         SierpinskiCarpet::reset();
     }
 
+    // В SierpinskiCarpet::reset():
     void reset() override {
         m_depth = 5;
         m_camera.reset();
+        m_camera.scale = 1.0;
         m_needsUpdate = true;
     }
 
@@ -21,7 +23,6 @@ public:
 
     void handleEvent(const sf::Event& event) override {
         m_camera.handleEvent(event, m_size);
-
         if (const auto* key = event.getIf<sf::Event::KeyPressed>()) {
             if (key->code == sf::Keyboard::Key::Up && m_depth < 7) {
                 ++m_depth;
@@ -48,17 +49,17 @@ public:
 
 protected:
     void draw(sf::RenderTarget& target, sf::RenderStates states) const override {
-        // Применяем трансформацию камеры: масштабирование и смещение
+        float zoom = static_cast<float>(1.0 / m_camera.scale);
+        float cx = m_size.x * 0.5f;
+        float cy = m_size.y * 0.5f;
+
         sf::Transform transform;
-        transform.translate((sf::Vector2f) {
-            m_size.x / 2.f,
-            m_size.y / 2.f}
-        );
-        transform.scale((sf::Vector2f) {static_cast<float>(1.0 / m_camera.scale), 0});
-        transform.translate((sf::Vector2f) {
-            -m_size.x / 2.f - static_cast<float>(m_camera.centerX / m_camera.scale),
-            -m_size.y / 2.f - static_cast<float>(m_camera.centerY / m_camera.scale)}
-        );
+        transform.translate({cx, cy});
+        transform.scale({zoom, zoom});
+        transform.translate({
+            -cx - static_cast<float>(m_camera.centerX),
+            -cy - static_cast<float>(m_camera.centerY)
+        });
 
         states.transform = transform;
         target.draw(m_vertices, states);

@@ -52,7 +52,9 @@ public:
     }
 
     void handleEvent(const sf::Event& event) override {
-        m_camera.handleEvent(event, m_size);
+        if (m_camera.handleEvent(event, m_size)) {
+            m_needsUpdate = true;
+        }
         if (const auto* key = event.getIf<sf::Event::KeyPressed>()) {
             if (key->code == sf::Keyboard::Key::Up) {
                 m_maxIter += 50;
