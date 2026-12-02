@@ -72,6 +72,18 @@ public:
         m_needsUpdate = true;
     }
 
+    void drawGui() override {
+        int iter = m_maxIter;
+        if (ImGui::SliderInt("Max Iterations", &iter, 10, 2000)) {
+            m_maxIter = iter;
+            m_needsUpdate = true;
+        }
+
+        if (ImGui::Button("Reset View & Params")) {
+            reset();
+        }
+    }
+
 protected:
     virtual sf::Color computePixel(double re, double im) const = 0;
 

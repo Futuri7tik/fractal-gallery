@@ -1,5 +1,7 @@
 #pragma once
 #include <SFML/Graphics.hpp>
+#include <imgui.h>
+#include <imgui-SFML.h>
 #include <string>
 
 class Fractal : public sf::Drawable {
@@ -12,9 +14,14 @@ public:
     virtual void reset() = 0;
     virtual std::string getName() const = 0;
 
+    // Отрисовка виджетов ImGui для конкретного фрактала
+    virtual void drawGui() {}
+
 protected:
     sf::Vector2u m_size;
     bool m_needsUpdate = true;
+
+    void markDirty() { m_needsUpdate = true; }
 
     void draw(sf::RenderTarget& target, sf::RenderStates states) const override = 0;
 };

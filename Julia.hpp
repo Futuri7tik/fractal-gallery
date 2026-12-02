@@ -1,6 +1,8 @@
 #pragma once
 #include "PixelFractal.hpp"
+#include <imgui.h>
 #include <cstdio>
+#include <cstdint>
 
 class Julia : public PixelFractal {
 public:
@@ -11,7 +13,7 @@ public:
     void reset() override {
         m_camera.centerX = 0.0;
         m_camera.centerY = 0.0;
-        m_camera.scale = 4.0 / m_size.x; // Как scale_x = 4.0f / (WIDTH * zoom) в julia.c
+        m_camera.scale = 4.0 / m_size.x;
         m_maxIter = 150;
         m_reC = -0.7;
         m_imC = 0.27015;
@@ -42,10 +44,62 @@ public:
         m_needsUpdate = true;
     }
 
+    void drawGui() override {
+        PixelFractal::drawGui();
+
+        ImGui::SeparatorText("Julia Constant (c)");
+        bool cChanged = false;
+        cChanged |= ImGui::SliderScalar("Re(c)", ImGuiDataType_Double, &m_reC, &m_cMin, &m_cMax, "%.5f");
+        cChanged |= ImGui::SliderScalar("Im(c)", ImGuiDataType_Double, &m_imC, &m_cMin, &m_cMax, "%.5f");
+
+        if (ImGui::Button("Preset: -0.7 + 0.27015i")) {
+            m_reC = -0.7;
+            m_imC = 0.27015;
+            cChanged = true;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Preset: Dendrite")) {
+            m_reC = 0.0;
+            m_imC = 1.0;
+            cChanged = true;
+        }
+        if (ImGui::Button("Preset: Rabbit")) {
+            m_reC = -0.123;
+            m_imC = 0.745;
+            cChanged = true;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Preset: Dragon")) {
+            m_reC = -0.8;
+            m_imC = 0.156;
+            cChanged = true;
+        }
+
+        if (cChanged) {
+            m_needsUpdate = true;
+        }
+
+        ImGui::SeparatorText("Color Palette");
+        bool paletteChanged = false;
+        paletteChanged |= ImGui::SliderScalar("Red coeff",   ImGuiDataType_Double, &m_red,   &m_coeffMin, &m_coeffMax, "%.2f");
+        paletteChanged |= ImGui::SliderScalar("Green coeff", ImGuiDataType_Double, &m_green, &m_coeffMin, &m_coeffMax, "%.2f");
+        paletteChanged |= ImGui::SliderScalar("Blue coeff",  ImGuiDataType_Double, &m_blue,  &m_coeffMin, &m_coeffMax, "%.2f");
+
+        if (ImGui::Button("Default Palette")) {
+            m_red = 9.0;
+            m_green = 15.0;
+            m_blue = 8.5;
+            paletteChanged = true;
+        }
+
+        if (paletteChanged) {
+            m_needsUpdate = true;
+        }
+    }
+
     void handleEvent(const sf::Event& event) override {
         PixelFractal::handleEvent(event);
 
-        // Интерактивное изменение константы c (стрелки Left/Right и A/D или пресеты)
         if (const auto* key = event.getIf<sf::Event::KeyPressed>()) {
             constexpr double step = 0.01;
             if (key->code == sf::Keyboard::Key::Left) {
@@ -71,7 +125,6 @@ protected:
         double im_z2 = im_z * im_z;
         double prod = re_z * im_z;
 
-        // Оптимизированный цикл из julia_iterations (3 умножения вместо 4)
         while (re_z2 + im_z2 < 4.0 && iterations < m_maxIter) {
             im_z = prod + prod + m_imC;
             re_z = re_z2 - im_z2 + m_reC;
@@ -86,7 +139,6 @@ protected:
             return sf::Color::Black;
         }
 
-        // Раскраска из get_color_julia
         const double t = static_cast<double>(iterations) / static_cast<double>(m_maxIter);
         const double oneMinusT = 1.0 - t;
 
@@ -103,4 +155,9 @@ private:
     double m_red = 9.0;
     double m_green = 15.0;
     double m_blue = 8.5;
+
+    static constexpr double m_cMin = -2.0;
+    static constexpr double m_cMax =  2.0;
+    static constexpr double m_coeffMin = 0.0;
+    static constexpr double m_coeffMax = 30.0;
 };

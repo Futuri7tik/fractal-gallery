@@ -1,6 +1,8 @@
 #pragma once
 #include "PixelFractal.hpp"
+#include <imgui.h>
 #include <cmath>
+#include <cstdint>
 
 class Newton : public PixelFractal {
 public:
@@ -13,6 +15,8 @@ public:
         m_camera.centerY = 0.0;
         m_camera.scale = 3.0 / m_size.x;
         m_maxIter = 100;
+        m_baseColor = sf::Color(0, 0, 200);
+        m_gradientColor = sf::Color(255, 255, 200);
         m_needsUpdate = true;
     }
 
@@ -24,6 +28,46 @@ public:
         m_baseColor = base;
         m_gradientColor = gradient;
         m_needsUpdate = true;
+    }
+
+    void drawGui() override {
+        PixelFractal::drawGui();
+
+        ImGui::SeparatorText("Newton Colors");
+        float baseRgb[3] = {
+            m_baseColor.r / 255.f,
+            m_baseColor.g / 255.f,
+            m_baseColor.b / 255.f
+        };
+        float gradRgb[3] = {
+            m_gradientColor.r / 255.f,
+            m_gradientColor.g / 255.f,
+            m_gradientColor.b / 255.f
+        };
+
+        bool changed = false;
+        if (ImGui::ColorEdit3("Base Color", baseRgb)) {
+            m_baseColor.r = static_cast<std::uint8_t>(baseRgb[0] * 255.f);
+            m_baseColor.g = static_cast<std::uint8_t>(baseRgb[1] * 255.f);
+            m_baseColor.b = static_cast<std::uint8_t>(baseRgb[2] * 255.f);
+            changed = true;
+        }
+        if (ImGui::ColorEdit3("Gradient Color", gradRgb)) {
+            m_gradientColor.r = static_cast<std::uint8_t>(gradRgb[0] * 255.f);
+            m_gradientColor.g = static_cast<std::uint8_t>(gradRgb[1] * 255.f);
+            m_gradientColor.b = static_cast<std::uint8_t>(gradRgb[2] * 255.f);
+            changed = true;
+        }
+
+        if (ImGui::Button("Default Colors")) {
+            m_baseColor = sf::Color(0, 0, 200);
+            m_gradientColor = sf::Color(255, 255, 200);
+            changed = true;
+        }
+
+        if (changed) {
+            m_needsUpdate = true;
+        }
     }
 
 protected:
@@ -78,13 +122,13 @@ private:
 
         double rootFactor = (root + 1) / 3.0;
 
-        auto r_base = static_cast<unsigned char>(m_baseColor.r * rootFactor);
-        auto g_base = static_cast<unsigned char>(m_baseColor.g * rootFactor);
-        auto b_base = static_cast<unsigned char>(m_baseColor.b);
+        auto r_base = static_cast<std::uint8_t>(m_baseColor.r * rootFactor);
+        auto g_base = static_cast<std::uint8_t>(m_baseColor.g * rootFactor);
+        auto b_base = static_cast<std::uint8_t>(m_baseColor.b);
 
-        auto r = static_cast<unsigned char>(r_base + (m_gradientColor.r - r_base) * t);
-        auto g = static_cast<unsigned char>(g_base + (m_gradientColor.g - g_base) * t);
-        auto b = static_cast<unsigned char>(b_base + (m_gradientColor.b - b_base) * t);
+        auto r = static_cast<std::uint8_t>(r_base + (m_gradientColor.r - r_base) * t);
+        auto g = static_cast<std::uint8_t>(g_base + (m_gradientColor.g - g_base) * t);
+        auto b = static_cast<std::uint8_t>(b_base + (m_gradientColor.b - b_base) * t);
 
         return sf::Color(r, g, b);
     }
