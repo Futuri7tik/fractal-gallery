@@ -10,6 +10,8 @@
 #include <memory>
 #include <optional>
 #include <vector>
+#include "Phoenix.hpp"
+#include "Spider.hpp"
 
 int main() {
     constexpr sf::Vector2u windowSize{1900, 1080};
@@ -31,6 +33,8 @@ int main() {
     fractals.push_back(std::make_unique<SierpinskiCarpet>(windowSize));
     fractals.push_back(std::make_unique<SierpinskiTriangle>(windowSize));
     fractals.push_back(std::make_unique<PythagorasTree>(windowSize));
+    fractals.push_back(std::make_unique<Phoenix>(windowSize));
+    fractals.push_back(std::make_unique<Spider>(windowSize));
 
     std::size_t activeIdx = 0;
     sf::Clock deltaClock;
@@ -67,7 +71,9 @@ int main() {
             "Julia",
             "Sierpinski Carpet",
             "Sierpinski Triangle",
-            "Pythagoras Tree"
+            "Pythagoras Tree",
+            "Phoenix",
+            "Spider"
         };
         int currentItem = static_cast<int>(activeIdx);
         if (ImGui::Combo("Fractal", &currentItem, items, IM_ARRAYSIZE(items))) {
