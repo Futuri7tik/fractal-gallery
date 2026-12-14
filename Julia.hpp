@@ -140,11 +140,10 @@ protected:
         }
 
         const double t = static_cast<double>(iterations) / static_cast<double>(m_maxIter);
-        const double oneMinusT = 1.0 - t;
 
-        auto r = static_cast<std::uint8_t>(m_red   * oneMinusT * t * t * t * 255.0);
-        auto g = static_cast<std::uint8_t>(m_green * oneMinusT * oneMinusT * t * t * 255.0);
-        auto b = static_cast<std::uint8_t>(m_blue  * oneMinusT * oneMinusT * oneMinusT * t * 255.0);
+        auto r = static_cast<std::uint8_t>(m_red   * (1.0 - t) * t * t * t * 255.0);
+        auto g = static_cast<std::uint8_t>(m_green * (1.0 - t) * (1.0 - t) * t * t * 255.0);
+        auto b = static_cast<std::uint8_t>(m_blue  * (1.0 - t) * (1.0 - t) * (1.0 - t) * t * 255.0);
 
         return sf::Color(r, g, b, 255);
     }
