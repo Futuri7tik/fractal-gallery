@@ -3,6 +3,7 @@
 #include "Camera.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 class SierpinskiTriangle : public Fractal {
 public:
@@ -12,6 +13,8 @@ public:
 
     void reset() override {
         m_depth = 6;
+        m_animateDepth = false;
+        m_animTimer = 0.0f;
         m_camera.reset();
         m_needsUpdate = true;
         m_camera.scale = 1.0;
@@ -19,6 +22,30 @@ public:
 
     std::string getName() const override {
         return "Sierpinski Triangle (Depth: " + std::to_string(m_depth) + ")";
+    }
+
+    void update(float dt) override {
+        if (m_camera.update(dt)) {
+            m_needsUpdate = true;
+        }
+        if (m_animateDepth) {
+            m_animTimer += dt;
+            if (m_animTimer >= m_animInterval) {
+                m_animTimer = 0.0f;
+                m_depth = (m_depth >= 10) ? 1 : m_depth + 1;
+                m_needsUpdate = true;
+            }
+        }
+    }
+
+    bool saveToFile(const std::filesystem::path& filepath) const override {
+        sf::RenderTexture rt(m_size);
+        rt.clear(sf::Color(15, 15, 22));
+        sf::RenderStates states;
+        states.transform = getViewTransform();
+        rt.draw(m_vertices, states);
+        rt.display();
+        return rt.getTexture().copyToImage().saveToFile(filepath);
     }
 
     void handleEvent(const sf::Event& event) override {
@@ -41,6 +68,11 @@ public:
         if (ImGui::SliderInt("Recursion Depth", &depth, 1, 13)) {
             m_depth = depth;
             m_needsUpdate = true;
+        }
+
+        ImGui::Checkbox("Animate Depth", &m_animateDepth);
+        if (m_animateDepth) {
+            ImGui::SliderFloat("Step Interval (s)", &m_animInterval, 0.2f, 2.5f, "%.2f");
         }
 
         bool colorChanged = false;
@@ -86,7 +118,7 @@ public:
     }
 
 protected:
-    void draw(sf::RenderTarget& target, sf::RenderStates states) const override {
+    sf::Transform getViewTransform() const {
         float zoom = static_cast<float>(1.0 / m_camera.scale);
         float cx = m_size.x * 0.5f;
         float cy = m_size.y * 0.5f;
@@ -98,8 +130,11 @@ protected:
             -cx - static_cast<float>(m_camera.centerX),
             -cy - static_cast<float>(m_camera.centerY)
         });
+        return transform;
+    }
 
-        states.transform = transform;
+    void draw(sf::RenderTarget& target, sf::RenderStates states) const override {
+        states.transform = getViewTransform();
         target.draw(m_vertices, states);
     }
 
@@ -135,5 +170,8 @@ private:
 
     sf::VertexArray m_vertices{sf::PrimitiveType::Triangles};
     int m_depth = 6;
+    bool m_animateDepth = false;
+    float m_animInterval = 0.8f;
+    float m_animTimer = 0.0f;
     Camera m_camera;
 };

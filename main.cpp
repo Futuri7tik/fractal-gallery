@@ -4,14 +4,31 @@
 #include "SierpinskiTriangle.hpp"
 #include "PythagorasTree.hpp"
 #include "Julia.hpp"
+#include "Phoenix.hpp"
+#include "Spider.hpp"
 #include <SFML/Graphics.hpp>
 #include <imgui.h>
 #include <imgui-SFML.h>
+#include <chrono>
+#include <filesystem>
 #include <memory>
 #include <optional>
+#include <string>
 #include <vector>
-#include "Phoenix.hpp"
-#include "Spider.hpp"
+
+namespace {
+
+std::filesystem::path makeScreenshotPath(std::size_t idx) {
+    namespace fs = std::filesystem;
+    fs::create_directories("screenshots");
+
+    const auto now = std::chrono::system_clock::now();
+    const auto secs = std::chrono::duration_cast<std::chrono::seconds>(now.time_since_epoch()).count();
+    const std::string filename = "fractal_" + std::to_string(idx) + "_" + std::to_string(secs) + ".png";
+    return fs::path("screenshots") / filename;
+}
+
+} // namespace
 
 int main() {
     constexpr sf::Vector2u windowSize{1900, 1080};
@@ -26,7 +43,7 @@ int main() {
     io.Fonts->AddFontDefault();
 
     std::vector<std::unique_ptr<Fractal>> fractals;
-    fractals.reserve(6);
+    fractals.reserve(8);
     fractals.push_back(std::make_unique<Mandelbrot>(windowSize));
     fractals.push_back(std::make_unique<Newton>(windowSize));
     fractals.push_back(std::make_unique<Julia>(windowSize));
@@ -38,6 +55,19 @@ int main() {
 
     std::size_t activeIdx = 0;
     sf::Clock deltaClock;
+    std::string statusMessage;
+    float statusTimer = 0.0f;
+
+    auto triggerSave = [&]() {
+        fractals[activeIdx]->generate();
+        const auto outPath = makeScreenshotPath(activeIdx);
+        if (fractals[activeIdx]->saveToFile(outPath)) {
+            statusMessage = "Saved: " + outPath.string();
+        } else {
+            statusMessage = "Failed to save: " + outPath.string();
+        }
+        statusTimer = 4.0f;
+    };
 
     while (window.isOpen()) {
         while (const std::optional event = window.pollEvent()) {
@@ -49,7 +79,11 @@ int main() {
 
             if (!io.WantTextInput) {
                 if (const auto* key = event->getIf<sf::Event::KeyPressed>()) {
-                    if (key->code == sf::Keyboard::Key::R) fractals[activeIdx]->reset();
+                    if (key->code == sf::Keyboard::Key::R) {
+                        fractals[activeIdx]->reset();
+                    } else if (key->code == sf::Keyboard::Key::F12) {
+                        triggerSave();
+                    }
                 }
             }
 
@@ -62,7 +96,17 @@ int main() {
             }
         }
 
-        ImGui::SFML::Update(window, deltaClock.restart());
+        const float dt = deltaClock.restart().asSeconds();
+        if (statusTimer > 0.0f) {
+            statusTimer -= dt;
+            if (statusTimer <= 0.0f) {
+                statusMessage.clear();
+            }
+        }
+
+        fractals[activeIdx]->update(dt);
+
+        ImGui::SFML::Update(window, sf::seconds(dt));
 
         ImGui::Begin("Fractal Settings");
         const char* items[] = {
@@ -79,6 +123,15 @@ int main() {
         if (ImGui::Combo("Fractal", &currentItem, items, IM_ARRAYSIZE(items))) {
             activeIdx = static_cast<std::size_t>(currentItem);
         }
+
+        ImGui::SeparatorText("Export");
+        if (ImGui::Button("Save PNG [F12]")) {
+            triggerSave();
+        }
+        if (!statusMessage.empty()) {
+            ImGui::TextWrapped("%s", statusMessage.c_str());
+        }
+
         ImGui::Separator();
         fractals[activeIdx]->drawGui();
         ImGui::End();
@@ -86,7 +139,7 @@ int main() {
         fractals[activeIdx]->generate();
 
         window.setTitle(fractals[activeIdx]->getName() +
-            " | [R] Reset | [Wheel] Zoom | [Drag] Pan");
+            " | [R] Reset | [F12] Save | [Wheel] Zoom | [Drag] Pan");
         window.clear(sf::Color(15, 15, 22));
         window.draw(*fractals[activeIdx]);
         ImGui::SFML::Render(window);

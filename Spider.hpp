@@ -11,17 +11,31 @@ public:
     }
 
     void reset() override {
+        PixelFractal::reset();
         m_camera.centerX = 0.0;
         m_camera.centerY = 0.0;
         m_camera.scale = 3.0 / m_size.x;
         m_maxIter = 150;
         m_k = 0.5;
+        m_animateK = false;
+        m_animTime = 0.0;
+        m_palette.type = PaletteType::Spider;
+        m_palette.phase = 0.0;
         m_needsUpdate = true;
     }
 
     std::string getName() const override {
         return "Spider Fractal (k=" + std::to_string(m_k).substr(0, 5) +
                ", Iter: " + std::to_string(m_maxIter) + ")";
+    }
+
+    void update(float dt) override {
+        PixelFractal::update(dt);
+        if (m_animateK) {
+            m_animTime += static_cast<double>(dt) * static_cast<double>(m_animSpeed);
+            m_k = 0.5 + 0.6 * std::sin(m_animTime);
+            m_needsUpdate = true;
+        }
     }
 
     void drawGui() override {
@@ -33,6 +47,11 @@ public:
         if (ImGui::SliderFloat("Coefficient k", &k, -2.0f, 2.0f, "%.3f")) {
             m_k = static_cast<double>(k);
             m_needsUpdate = true;
+        }
+
+        ImGui::Checkbox("Animate k", &m_animateK);
+        if (m_animateK) {
+            ImGui::SliderFloat("Anim Speed", &m_animSpeed, 0.1f, 3.0f, "%.2f");
         }
 
         ImGui::Text("Formula: z_{n+1} = z_n^2 + c + k*(z_n - z_{n-1})");
@@ -54,6 +73,8 @@ public:
             m_k = 1.0;
             m_needsUpdate = true;
         }
+
+        drawPaletteSelectorGui(false);
     }
 
 protected:
@@ -65,7 +86,6 @@ protected:
         int iter = 0;
 
         while (z_re * z_re + z_im * z_im <= 4.0 && iter < m_maxIter) {
-            // z_{n+1} = z_n^2 + c + k*(z_n - z_{n-1})
             double z_sq_re = z_re * z_re - z_im * z_im;
             double z_sq_im = 2.0 * z_re * z_im;
 
@@ -83,25 +103,18 @@ protected:
             return sf::Color::Black;
         }
 
-        // Сглаживание итераций
         double log_zn = std::log(z_re * z_re + z_im * z_im) / 2.0;
         double nu = std::log(log_zn / std::log(2.0)) / std::log(2.0);
         double smoothIter = iter + 1.0 - nu;
         double t = std::fmod(smoothIter * 0.025, 1.0);
         if (t < 0.0) t += 1.0;
 
-        // Паучья палитра: тёмно-фиолетовый → красный → оранжевый
-        double r = 255 * std::min(1.0, std::max(0.0, 3.0 * t - 1.0));
-        double g = 255 * std::min(1.0, std::max(0.0, 1.0 - std::abs(2.0 * t - 1.0)));
-        double b = 255 * std::min(1.0, std::max(0.0, 1.0 - 3.0 * t));
-
-        return sf::Color(
-            static_cast<std::uint8_t>(r),
-            static_cast<std::uint8_t>(g),
-            static_cast<std::uint8_t>(b)
-        );
+        return FractalPalette::sample(t, m_palette);
     }
 
 private:
     double m_k = 0.5;
+    bool m_animateK = false;
+    float m_animSpeed = 1.0f;
+    double m_animTime = 0.0;
 };

@@ -13,6 +13,8 @@ public:
 
     void reset() override {
         m_depth = 5;
+        m_animateDepth = false;
+        m_animTimer = 0.0f;
         m_camera.reset();
         m_camera.scale = 1.0;
         m_carpetColor = sf::Color(40, 180, 220);
@@ -24,6 +26,30 @@ public:
         return "Sierpinski Carpet (Depth: " + std::to_string(m_depth) + ")";
     }
 
+    void update(float dt) override {
+        if (m_camera.update(dt)) {
+            m_needsUpdate = true;
+        }
+        if (m_animateDepth) {
+            m_animTimer += dt;
+            if (m_animTimer >= m_animInterval) {
+                m_animTimer = 0.0f;
+                m_depth = (m_depth >= 7) ? 1 : m_depth + 1;
+                m_needsUpdate = true;
+            }
+        }
+    }
+
+    bool saveToFile(const std::filesystem::path& filepath) const override {
+        sf::RenderTexture rt(m_size);
+        rt.clear(sf::Color(15, 15, 22));
+        sf::RenderStates states;
+        states.transform = getViewTransform();
+        rt.draw(m_vertices, states);
+        rt.display();
+        return rt.getTexture().copyToImage().saveToFile(filepath);
+    }
+
     void drawGui() override {
         ImGui::SeparatorText("Carpet Parameters");
 
@@ -31,6 +57,11 @@ public:
         if (ImGui::SliderInt("Recursion Depth", &depth, 1, 7)) {
             m_depth = depth;
             m_needsUpdate = true;
+        }
+
+        ImGui::Checkbox("Animate Depth", &m_animateDepth);
+        if (m_animateDepth) {
+            ImGui::SliderFloat("Step Interval (s)", &m_animInterval, 0.2f, 2.5f, "%.2f");
         }
 
         ImGui::SeparatorText("Color Palette");
@@ -69,7 +100,9 @@ public:
     }
 
     void handleEvent(const sf::Event& event) override {
-        m_camera.handleEvent(event, m_size);
+        if (m_camera.handleEvent(event, m_size)) {
+            m_needsUpdate = true;
+        }
         if (const auto* key = event.getIf<sf::Event::KeyPressed>()) {
             if (key->code == sf::Keyboard::Key::Up && m_depth < 7) {
                 ++m_depth;
@@ -95,7 +128,7 @@ public:
     }
 
 protected:
-    void draw(sf::RenderTarget& target, sf::RenderStates states) const override {
+    sf::Transform getViewTransform() const {
         float zoom = static_cast<float>(1.0 / m_camera.scale);
         float cx = m_size.x * 0.5f;
         float cy = m_size.y * 0.5f;
@@ -107,8 +140,11 @@ protected:
             -cx - static_cast<float>(m_camera.centerX),
             -cy - static_cast<float>(m_camera.centerY)
         });
+        return transform;
+    }
 
-        states.transform = transform;
+    void draw(sf::RenderTarget& target, sf::RenderStates states) const override {
+        states.transform = getViewTransform();
         target.draw(m_vertices, states);
     }
 
@@ -142,6 +178,9 @@ private:
 
     sf::VertexArray m_vertices{sf::PrimitiveType::Triangles};
     int m_depth = 5;
+    bool m_animateDepth = false;
+    float m_animInterval = 0.8f;
+    float m_animTimer = 0.0f;
     sf::Color m_carpetColor{40, 180, 220};
     sf::Color m_holeColor{15, 15, 22};
     Camera m_camera;

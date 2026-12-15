@@ -1,5 +1,6 @@
 #pragma once
 #include <SFML/Graphics.hpp>
+#include <cmath>
 
 class Camera {
 public:
@@ -40,15 +41,27 @@ public:
         return changed;
     }
 
+    bool update(float dt) {
+        if (!autoZoom) return false;
+        // Плавное приближение к точке (centerX, centerY)
+        double factor = std::exp(-static_cast<double>(zoomSpeed) * static_cast<double>(dt));
+        scale *= factor;
+        if (scale < 1e-14) scale = 1e-14;
+        return true;
+    }
+
     void reset() {
         centerX = 0.0;
         centerY = 0.0;
         scale = 1.0;
+        autoZoom = false;
     }
 
     double centerX = 0.0;
     double centerY = 0.0;
     double scale = 1.0;
+    bool autoZoom = false;
+    float zoomSpeed = 0.45f;
 
 private:
     bool isDragging = false;

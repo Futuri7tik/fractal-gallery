@@ -15,6 +15,8 @@ public:
     void reset() override {
         m_depth = 10;
         m_angleDeg = 45.0f;
+        m_animateAngle = false;
+        m_animTime = 0.0f;
         m_camera.reset();
         m_camera.scale = 1.0;
         m_needsUpdate = true;
@@ -23,6 +25,27 @@ public:
     std::string getName() const override {
         return "Pythagoras Tree (Depth: " + std::to_string(m_depth) +
                ", Angle: " + std::to_string(static_cast<int>(m_angleDeg)) + "°)";
+    }
+
+    void update(float dt) override {
+        if (m_camera.update(dt)) {
+            m_needsUpdate = true;
+        }
+        if (m_animateAngle) {
+            m_animTime += dt * m_animSpeed;
+            m_angleDeg = 45.0f + 25.0f * std::sin(m_animTime);
+            m_needsUpdate = true;
+        }
+    }
+
+    bool saveToFile(const std::filesystem::path& filepath) const override {
+        sf::RenderTexture rt(m_size);
+        rt.clear(sf::Color(15, 15, 22));
+        sf::RenderStates states;
+        states.transform = getViewTransform();
+        rt.draw(m_vertices, states);
+        rt.display();
+        return rt.getTexture().copyToImage().saveToFile(filepath);
     }
 
     void handleEvent(const sf::Event& event) override {
@@ -42,6 +65,11 @@ public:
         if (ImGui::SliderFloat("Branch Angle", &angle, 0.f, 90.f, "%.1f°")) {
             m_angleDeg = angle;
             m_needsUpdate = true;
+        }
+
+        ImGui::Checkbox("Animate Angle", &m_animateAngle);
+        if (m_animateAngle) {
+            ImGui::SliderFloat("Angle Speed", &m_animSpeed, 0.2f, 4.0f, "%.2f");
         }
 
         if (ImGui::Button("Reset View & Params")) {
@@ -66,7 +94,7 @@ public:
     }
 
 protected:
-    void draw(sf::RenderTarget& target, sf::RenderStates states) const override {
+    sf::Transform getViewTransform() const {
         float zoom = static_cast<float>(1.0 / m_camera.scale);
         float cx = m_size.x * 0.5f;
         float cy = m_size.y * 0.5f;
@@ -78,8 +106,11 @@ protected:
             -cx - static_cast<float>(m_camera.centerX),
             -cy - static_cast<float>(m_camera.centerY)
         });
+        return transform;
+    }
 
-        states.transform = transform;
+    void draw(sf::RenderTarget& target, sf::RenderStates states) const override {
+        states.transform = getViewTransform();
         target.draw(m_vertices, states);
     }
 
@@ -90,8 +121,6 @@ private:
         float cosR = std::cos(rotationRad);
         float sinR = std::sin(rotationRad);
 
-        // Локальные координаты квадрата: (0, 0) — левый нижний угол,
-        // (size, 0) — правый нижний, (0, -size) — левый верхний в экранных координатах
         auto rotate = [&](float lx, float ly) -> sf::Vector2f {
             return {
                 x + lx * cosR - ly * sinR,
@@ -114,7 +143,6 @@ private:
 
         addQuad(bl, br, tr, tl, color);
 
-        // Единичный вектор вдоль верхнего ребра tl -> tr и перпендикуляр «наружу/вверх»
         float dx = tr.x - tl.x;
         float dy = tr.y - tl.y;
         float len = std::hypot(dx, dy);
@@ -125,11 +153,11 @@ private:
         float px = uy;
         float py = -ux;
 
-        float alpha = m_angleDeg * M_PIf / 180.0f;
+        constexpr float deg2rad = 3.14159265358979323846f / 180.0f;
+        float alpha = m_angleDeg * deg2rad;
         float cosA = std::cos(alpha);
         float sinA = std::sin(alpha);
 
-        // Вершина прямоугольного треугольника над верхним ребром квадрата
         float leftLen = size * cosA;
         float proj = leftLen * cosA;
         float height = leftLen * sinA;
@@ -139,11 +167,9 @@ private:
             tl.y + uy * proj + py * height
         };
 
-        // Левая ветвь: основание от tl до top
         float leftAngle = std::atan2(top.y - tl.y, top.x - tl.x);
         buildTree(tl.x, tl.y, leftLen, leftAngle, depth - 1);
 
-        // Правая ветвь: основание от top до tr
         float rightLen = size * sinA;
         float rightAngle = std::atan2(tr.y - top.y, tr.x - top.x);
         buildTree(top.x, top.y, rightLen, rightAngle, depth - 1);
@@ -181,5 +207,8 @@ private:
     sf::VertexArray m_vertices{sf::PrimitiveType::Triangles};
     int m_depth = 10;
     float m_angleDeg = 45.0f;
+    bool m_animateAngle = false;
+    float m_animSpeed = 1.2f;
+    float m_animTime = 0.0f;
     Camera m_camera;
 };

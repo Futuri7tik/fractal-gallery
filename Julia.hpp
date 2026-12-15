@@ -1,6 +1,7 @@
 #pragma once
 #include "PixelFractal.hpp"
 #include <imgui.h>
+#include <cmath>
 #include <cstdio>
 #include <cstdint>
 
@@ -11,15 +12,20 @@ public:
     }
 
     void reset() override {
+        PixelFractal::reset();
         m_camera.centerX = 0.0;
         m_camera.centerY = 0.0;
         m_camera.scale = 4.0 / m_size.x;
         m_maxIter = 150;
         m_reC = -0.7;
         m_imC = 0.27015;
-        m_red = 9.0;
-        m_green = 15.0;
-        m_blue = 8.5;
+        m_animateC = false;
+        m_cTime = 0.0;
+        m_palette.type = PaletteType::Classic;
+        m_palette.redCoeff = 9.0;
+        m_palette.greenCoeff = 15.0;
+        m_palette.blueCoeff = 8.5;
+        m_palette.phase = 0.0;
         m_needsUpdate = true;
     }
 
@@ -31,6 +37,16 @@ public:
         return buf;
     }
 
+    void update(float dt) override {
+        PixelFractal::update(dt);
+        if (m_animateC) {
+            m_cTime += static_cast<double>(dt) * static_cast<double>(m_cAnimSpeed);
+            m_reC = -0.72 + static_cast<double>(m_cAnimRadius) * std::cos(m_cTime);
+            m_imC =  0.18 + static_cast<double>(m_cAnimRadius) * std::sin(m_cTime * 1.3);
+            m_needsUpdate = true;
+        }
+    }
+
     void setConstant(double re_c, double im_c) {
         m_reC = re_c;
         m_imC = im_c;
@@ -38,9 +54,10 @@ public:
     }
 
     void setColorCoeffs(double red, double green, double blue) {
-        m_red = red;
-        m_green = green;
-        m_blue = blue;
+        m_palette.type = PaletteType::Classic;
+        m_palette.redCoeff = red;
+        m_palette.greenCoeff = green;
+        m_palette.blueCoeff = blue;
         m_needsUpdate = true;
     }
 
@@ -51,6 +68,12 @@ public:
         bool cChanged = false;
         cChanged |= ImGui::SliderScalar("Re(c)", ImGuiDataType_Double, &m_reC, &m_cMin, &m_cMax, "%.5f");
         cChanged |= ImGui::SliderScalar("Im(c)", ImGuiDataType_Double, &m_imC, &m_cMin, &m_cMax, "%.5f");
+
+        ImGui::Checkbox("Animate c", &m_animateC);
+        if (m_animateC) {
+            ImGui::SliderFloat("Orbit Speed", &m_cAnimSpeed, 0.1f, 3.0f, "%.2f");
+            ImGui::SliderFloat("Orbit Radius", &m_cAnimRadius, 0.02f, 0.6f, "%.2f");
+        }
 
         if (ImGui::Button("Preset: -0.7 + 0.27015i")) {
             m_reC = -0.7;
@@ -79,22 +102,7 @@ public:
             m_needsUpdate = true;
         }
 
-        ImGui::SeparatorText("Color Palette");
-        bool paletteChanged = false;
-        paletteChanged |= ImGui::SliderScalar("Red coeff",   ImGuiDataType_Double, &m_red,   &m_coeffMin, &m_coeffMax, "%.2f");
-        paletteChanged |= ImGui::SliderScalar("Green coeff", ImGuiDataType_Double, &m_green, &m_coeffMin, &m_coeffMax, "%.2f");
-        paletteChanged |= ImGui::SliderScalar("Blue coeff",  ImGuiDataType_Double, &m_blue,  &m_coeffMin, &m_coeffMax, "%.2f");
-
-        if (ImGui::Button("Default Palette")) {
-            m_red = 9.0;
-            m_green = 15.0;
-            m_blue = 8.5;
-            paletteChanged = true;
-        }
-
-        if (paletteChanged) {
-            m_needsUpdate = true;
-        }
+        drawPaletteSelectorGui(false);
     }
 
     void handleEvent(const sf::Event& event) override {
@@ -140,23 +148,17 @@ protected:
         }
 
         const double t = static_cast<double>(iterations) / static_cast<double>(m_maxIter);
-
-        auto r = static_cast<std::uint8_t>(m_red   * (1.0 - t) * t * t * t * 255.0);
-        auto g = static_cast<std::uint8_t>(m_green * (1.0 - t) * (1.0 - t) * t * t * 255.0);
-        auto b = static_cast<std::uint8_t>(m_blue  * (1.0 - t) * (1.0 - t) * (1.0 - t) * t * 255.0);
-
-        return sf::Color(r, g, b, 255);
+        return FractalPalette::sample(t, m_palette);
     }
 
 private:
     double m_reC = -0.7;
     double m_imC = 0.27015;
-    double m_red = 9.0;
-    double m_green = 15.0;
-    double m_blue = 8.5;
+    bool m_animateC = false;
+    float m_cAnimSpeed = 0.8f;
+    float m_cAnimRadius = 0.25f;
+    double m_cTime = 0.0;
 
     static constexpr double m_cMin = -2.0;
     static constexpr double m_cMax =  2.0;
-    static constexpr double m_coeffMin = 0.0;
-    static constexpr double m_coeffMax = 30.0;
 };
